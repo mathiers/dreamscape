@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, Pressable, ScrollView, StyleSheet
 } from 'react-native';
@@ -8,7 +8,8 @@ import {
   ChevronLeft, ChevronRight, MoonStar, CalendarDays
 } from 'lucide-react-native';
 import { useDreamStore } from '../../store/dreamStore';
-import { colors as C } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
+import type { ThemeColors } from '../../theme/colors';
 
 function dateKey(date: Date) {
   return [
@@ -19,6 +20,8 @@ function dateKey(date: Date) {
 }
 
 export default function CalendarScreen() {
+  const { colors: C } = useTheme();
+  const s = createStyles(C);
   const router = useRouter();
   const { dreams, loadDreams } = useDreamStore();
   const [month, setMonth] = useState(new Date());
@@ -126,7 +129,7 @@ export default function CalendarScreen() {
                     >
                       <Text style={[
                         s.dayText,
-                        active && { color: C.background }
+                        active && { color: C.onPrimary }
                       ]}>
                         {day}
                       </Text>
@@ -135,7 +138,7 @@ export default function CalendarScreen() {
                         <View style={[
                           s.dot,
                           active && {
-                            backgroundColor: C.background
+                            backgroundColor: C.onPrimary
                           }
                         ]} />
                       )}
@@ -213,7 +216,7 @@ export default function CalendarScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
   container: { padding: 20, gap: 16, paddingBottom: 40 },
   heading: { color: C.text, fontSize: 28, fontWeight: '800' },
@@ -242,7 +245,7 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center'
   },
   dayText: { color: C.text, fontSize: 14, fontWeight: '600' },
-  recorded: { backgroundColor: '#164E63' },
+  recorded: { backgroundColor: C.primary + '20' },
   today: { borderWidth: 1, borderColor: C.primary },
   selected: { backgroundColor: C.primary },
   dot: {

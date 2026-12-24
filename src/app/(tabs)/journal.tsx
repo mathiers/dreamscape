@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, StyleSheet,
   FlatList, Pressable, ActivityIndicator
@@ -9,9 +9,12 @@ import {
   Search, Plus, MoonStar, ChevronRight, CloudOff
 } from 'lucide-react-native';
 import { useDreamStore } from '../../store/dreamStore';
-import { colors as C } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
+import type { ThemeColors } from '../../theme/colors';
 
 export default function JournalScreen() {
+  const { colors: C } = useTheme();
+  const s = createStyles(C);
   const router = useRouter();
   const { dreams, loading, error, loadDreams } = useDreamStore();
   const [query, setQuery] = useState('');
@@ -41,7 +44,7 @@ export default function JournalScreen() {
           style={s.add}
           onPress={() => router.push('/dream/new')}
         >
-          <Plus color={C.background} size={26} />
+          <Plus color={C.onPrimary} size={26} />
         </Pressable>
       </View>
 
@@ -122,7 +125,7 @@ export default function JournalScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
   header: {
     flexDirection: 'row', alignItems: 'center',
@@ -153,14 +156,14 @@ const s = StyleSheet.create({
   },
   thumbnail: {
     width: 55, height: 65, borderRadius: 14,
-    backgroundColor: '#164E63',
+    backgroundColor: C.primary + '20',
     alignItems: 'center', justifyContent: 'center'
   },
   title: { color: C.text, fontSize: 17, fontWeight: '700' },
   preview: { color: C.muted, fontSize: 13, lineHeight: 19 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: {
-    color: C.primary, backgroundColor: '#123C55',
+    color: C.primary, backgroundColor: C.primary + '18',
     borderRadius: 10, paddingHorizontal: 8,
     paddingVertical: 4, fontSize: 10
   },

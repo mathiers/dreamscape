@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useDreamStore } from '../../store/dreamStore';
 import {
   View, Text, TextInput, StyleSheet,
@@ -7,7 +7,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { X, MoonStar, Save } from 'lucide-react-native';
-import { colors as C } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
+import type { ThemeColors } from '../../theme/colors';
 
 const categories = [
   'Normal', 'Lucid', 'Recurring',
@@ -15,6 +16,8 @@ const categories = [
 ];
 
 export default function NewDreamScreen() {
+  const { colors: C } = useTheme();
+  const s = createStyles(C);
   const router = useRouter();
   const addDream = useDreamStore(state => state.addDream);
   const [saving, setSaving] = useState(false);
@@ -189,7 +192,7 @@ export default function NewDreamScreen() {
               ]}
             >
               <Text style={{
-                color: i < vividness ? C.background : C.muted,
+                color: i < vividness ? C.onPrimary : C.muted,
                 fontSize: 12,
                 fontWeight: '700'
               }}>{i + 1}</Text>
@@ -202,7 +205,7 @@ export default function NewDreamScreen() {
           onPress={handleSave}
           disabled={saving}
         >
-          <Save color={C.background} size={22} />
+          <Save color={C.onPrimary} size={22} />
           <Text style={s.saveText}>{saving ? "Saving..." : "Save Dream"}</Text>
         </Pressable>
         <Text style={s.notice}>
@@ -213,7 +216,7 @@ export default function NewDreamScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
   container: { padding: 20, gap: 16, paddingBottom: 40 },
   header: {
@@ -236,7 +239,7 @@ const s = StyleSheet.create({
     borderWidth: 1, borderColor: C.border
   },
   activeChip: {
-    borderColor: C.primary, backgroundColor: '#164E63'
+    borderColor: C.primary, backgroundColor: C.primary + '20'
   },
   rating: { flexDirection: 'row', gap: 4 },
   ratingButton: {
@@ -251,7 +254,7 @@ const s = StyleSheet.create({
     padding: 18, marginTop: 10
   },
   saveText: {
-    color: C.background, fontSize: 18, fontWeight: '800'
+    color: C.onPrimary, fontSize: 18, fontWeight: '800'
   },
   notice: { color: C.muted, fontSize: 12, textAlign: 'center' }
 });

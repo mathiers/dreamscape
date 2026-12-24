@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useDreamStore } from '../../store/dreamStore';
 import {
   View, Text, StyleSheet, ScrollView,
@@ -15,11 +15,14 @@ import {
 } from 'lucide-react-native';
 
 import CelestialSky from '../../components/CelestialSky';
-import { colors as C } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
+import type { ThemeColors } from '../../theme/colors';
 
 const moods = ['Calm', 'Happy', 'Sad', 'Anxious', 'Excited'];
 
 export default function HomeScreen() {
+  const { colors: C } = useTheme();
+  const s = createStyles(C);
   const router = useRouter();
   const { dreams, loadDreams } = useDreamStore();
 
@@ -181,7 +184,7 @@ export default function HomeScreen() {
                   ]}>
                     <Text style={[
                       s.dayNumber,
-                      i === 2 && { color: C.background }
+                      i === 2 && { color: C.onPrimary }
                     ]}>
                       {day.getDate()}
                     </Text>
@@ -280,7 +283,7 @@ export default function HomeScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
   container: { padding: 18, paddingBottom: 30, gap: 16 },
   header: {
@@ -339,7 +342,7 @@ const s = StyleSheet.create({
     gap: 8, marginTop: 15
   },
   moodCircle: {
-    backgroundColor: '#164E63', width: 45, height: 45,
+    backgroundColor: C.primary + '20', width: 45, height: 45,
     borderRadius: 24, justifyContent: 'center',
     alignItems: 'center', borderWidth: 1,
     borderColor: C.primary

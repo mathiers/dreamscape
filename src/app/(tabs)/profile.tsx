@@ -1,4 +1,6 @@
-﻿import { useEffect, useState } from 'react';
+﻿import { useTheme, type ThemeMode } from '../../theme/useTheme';
+import type { ThemeColors } from '../../theme/colors';
+import { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -32,6 +34,8 @@ type GoogleUser = {
 };
 
 export default function ProfileScreen() {
+  const { colors, mode, setMode } = useTheme();
+  const styles = createStyles(colors);
   const [user, setUser] = useState<GoogleUser | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -99,7 +103,7 @@ export default function ProfileScreen() {
               />
             ) : (
               <View style={styles.avatar}>
-                <UserRound size={30} color="#00D9E8" />
+                <UserRound size={30} color={colors.primary} />
               </View>
             )}
 
@@ -119,10 +123,10 @@ export default function ProfileScreen() {
             onPress={user ? handleSignOut : handleSignIn}
           >
             {loading ? (
-              <ActivityIndicator color={user ? '#F1F5F9' : '#202124'} />
+              <ActivityIndicator color={user ? colors.text : '#202124'} />
             ) : (
               <>
-                {user && <LogOut size={18} color="#F1F5F9" />}
+                {user && <LogOut size={18} color={colors.text} />}
                 <Text style={user ? styles.signOutText : styles.googleText}>
                   {user ? 'Sign out' : 'Continue with Google'}
                 </Text>
@@ -131,33 +135,63 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <Text style={styles.sectionTitle}>CLOUD STORAGE</Text>
+                <Text style={styles.sectionTitle}>APPEARANCE</Text>
+
+        <View style={styles.card}>
+          {([
+            { value: 'light', label: 'Light mode', description: 'Bright and clean' },
+            { value: 'dark', label: 'Dark mode', description: 'Perfect for night-time journaling' },
+            { value: 'system', label: 'System default', description: 'Follow your device settings' },
+          ] as { value: ThemeMode; label: string; description: string }[]).map((option, index) => (
+            <View key={option.value}>
+              {index > 0 && <View style={styles.divider} />}
+              <TouchableOpacity
+                style={styles.menuRow}
+                onPress={() => setMode(option.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: mode === option.value }}
+              >
+                <View style={styles.accountDetails}>
+                  <Text style={styles.menuTitle}>{option.label}</Text>
+                  <Text style={styles.muted}>{option.description}</Text>
+                </View>
+                <Text style={{
+                  color: mode === option.value ? colors.primary : colors.muted,
+                  fontSize: 22,
+                }}>
+                  {mode === option.value ? '●' : '○'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+<Text style={styles.sectionTitle}>CLOUD STORAGE</Text>
 
         <View style={styles.card}>
           <View style={styles.menuRow}>
-            <CloudUpload size={24} color="#00D9E8" />
+            <CloudUpload size={24} color={colors.primary} />
             <View style={styles.accountDetails}>
               <Text style={styles.menuTitle}>Back up dreams</Text>
               <Text style={styles.muted}>Coming soon</Text>
             </View>
-            <ChevronRight size={20} color="#94A3B8" />
+            <ChevronRight size={20} color={colors.muted} />
           </View>
 
           <View style={styles.divider} />
 
           <View style={styles.menuRow}>
-            <CloudDownload size={24} color="#00D9E8" />
+            <CloudDownload size={24} color={colors.primary} />
             <View style={styles.accountDetails}>
               <Text style={styles.menuTitle}>Restore dreams</Text>
               <Text style={styles.muted}>Coming soon</Text>
             </View>
-            <ChevronRight size={20} color="#94A3B8" />
+            <ChevronRight size={20} color={colors.muted} />
           </View>
         </View>
 
         <View style={styles.card}>
           <View style={styles.menuRow}>
-            <ShieldCheck size={28} color="#22C55E" />
+            <ShieldCheck size={28} color={colors.success} />
             <View style={styles.accountDetails}>
               <Text style={styles.privacyTitle}>
                 Offline-first storage
@@ -175,31 +209,31 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#030B17',
+    backgroundColor: colors.background,
   },
   container: {
     padding: 20,
     paddingBottom: 40,
   },
   heading: {
-    color: '#F1F5F9',
+    color: colors.text,
     fontSize: 30,
     fontWeight: '700',
   },
   subtitle: {
-    color: '#94A3B8',
+    color: colors.muted,
     fontSize: 14,
     marginTop: 6,
     marginBottom: 24,
   },
   card: {
-    backgroundColor: '#0C2033',
+    backgroundColor: colors.card,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#1E3A50',
+    borderColor: colors.border,
     padding: 18,
     marginBottom: 18,
   },
@@ -213,7 +247,7 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 31,
-    backgroundColor: '#1E3A50',
+    backgroundColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -221,12 +255,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   name: {
-    color: '#F1F5F9',
+    color: colors.text,
     fontSize: 19,
     fontWeight: '700',
   },
   muted: {
-    color: '#94A3B8',
+    color: colors.muted,
     fontSize: 13,
     marginTop: 4,
   },
@@ -243,7 +277,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   signOutButton: {
-    backgroundColor: '#1E3A50',
+    backgroundColor: colors.border,
     borderRadius: 12,
     padding: 15,
     flexDirection: 'row',
@@ -252,11 +286,11 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   signOutText: {
-    color: '#F1F5F9',
+    color: colors.text,
     fontWeight: '600',
   },
   sectionTitle: {
-    color: '#94A3B8',
+    color: colors.muted,
     fontSize: 12,
     fontWeight: '600',
     letterSpacing: 1.5,
@@ -268,25 +302,26 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   menuTitle: {
-    color: '#F1F5F9',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
   },
   divider: {
     height: 1,
-    backgroundColor: '#1E3A50',
+    backgroundColor: colors.border,
     marginVertical: 18,
   },
   privacyTitle: {
-    color: '#22C55E',
+    color: colors.success,
     fontSize: 15,
     fontWeight: '600',
   },
   footer: {
-    color: '#94A3B8',
+    color: colors.muted,
     fontSize: 11,
     textAlign: 'center',
     letterSpacing: 3,
     marginTop: 12,
   },
 });
+

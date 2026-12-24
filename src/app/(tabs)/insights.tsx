@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, Pressable, StyleSheet
 } from 'react-native';
@@ -7,7 +7,8 @@ import {
   MoonStar, Flame, Eye, Sparkles, BarChart3
 } from 'lucide-react-native';
 import { useDreamStore } from '../../store/dreamStore';
-import { colors as C } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
+import type { ThemeColors } from '../../theme/colors';
 
 function dateKey(date: Date) {
   return [
@@ -36,6 +37,8 @@ const palette = [
 ];
 
 export default function InsightsScreen() {
+  const { colors: C } = useTheme();
+  const s = createStyles(C);
   const { dreams, loadDreams } = useDreamStore();
   const [period, setPeriod] = useState('30 days');
 
@@ -180,7 +183,7 @@ export default function InsightsScreen() {
               ]}
             >
               <Text style={{
-                color: period === item ? C.background : C.muted,
+                color: period === item ? C.onPrimary : C.muted,
                 fontWeight: '700',
                 fontSize: 13
               }}>{item}</Text>
@@ -285,7 +288,7 @@ export default function InsightsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
   container: { padding: 20, gap: 16, paddingBottom: 40 },
   heading: { color: C.text, fontSize: 28, fontWeight: '800' },
@@ -325,7 +328,7 @@ const s = StyleSheet.create({
   track: { height: 8, borderRadius: 8, backgroundColor: C.border },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: {
-    backgroundColor: '#123C55', paddingHorizontal: 12,
+    backgroundColor: C.primary + '18', paddingHorizontal: 12,
     paddingVertical: 9, borderRadius: 14
   },
   tagText: { color: C.primary, fontSize: 12 }

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, Pressable,
   ScrollView, StyleSheet, Alert, ActivityIndicator
@@ -9,9 +9,12 @@ import { ArrowLeft, Trash2, Save } from 'lucide-react-native';
 import { getDream } from '../../database/dreamRepository';
 import { useDreamStore } from '../../store/dreamStore';
 import type { Dream } from '../../types/dream';
-import { colors as C } from '../../theme/colors';
+import { useTheme } from '../../theme/useTheme';
+import type { ThemeColors } from '../../theme/colors';
 
 export default function DreamDetails() {
+  const { colors: C } = useTheme();
+  const s = createStyles(C);
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [dream, setDream] = useState<Dream | null>(null);
@@ -160,7 +163,7 @@ export default function DreamDetails() {
             >
               <Text style={{
                 color: i < current.vividness
-                  ? C.background : C.text
+                  ? C.onPrimary : C.text
               }}>{i + 1}</Text>
             </Pressable>
           ))}
@@ -171,7 +174,7 @@ export default function DreamDetails() {
           onPress={save}
           disabled={saving}
         >
-          <Save color={C.background} size={22} />
+          <Save color={C.onPrimary} size={22} />
           <Text style={s.saveText}>
             {saving ? 'Saving...' : 'Save Changes'}
           </Text>
@@ -181,7 +184,7 @@ export default function DreamDetails() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
   container: { padding: 20, gap: 18, paddingBottom: 40 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -208,6 +211,6 @@ const s = StyleSheet.create({
     backgroundColor: C.primary, borderRadius: 18, padding: 18
   },
   saveText: {
-    color: C.background, fontSize: 17, fontWeight: '800'
+    color: C.onPrimary, fontSize: 17, fontWeight: '800'
   }
 });
