@@ -1,4 +1,8 @@
-﻿import { useTheme, type ThemeMode } from '../../theme/useTheme';
+﻿import Storage from 'expo-sqlite/kv-store';
+import { backupDreams, restoreDreams } from '../../services/googleBackup';
+import { useDreamStore } from '../../store/dreamStore';
+
+import { useTheme, type ThemeMode } from '../../theme/useTheme';
 import type { ThemeColors } from '../../theme/colors';
 import { useEffect, useState } from 'react';
 import {
@@ -38,6 +42,25 @@ export default function ProfileScreen() {
   const styles = createStyles(colors);
   const [user, setUser] = useState<GoogleUser | null>(null);
   const [loading, setLoading] = useState(false);
+  const [cloudBusy, setCloudBusy] = useState<'backup' | 'restore' | null>(null);
+  const [lastBackup, setLastBackup] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setLastBackup(null);
+
+    if (user) {
+      Storage.getItem(`dreamscape-backup-${user.id}`)
+        .then(value => {
+          if (active) setLastBackup(value);
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     let active = true;
@@ -54,6 +77,107 @@ export default function ProfileScreen() {
       active = false;
     };
   }, []);
+
+  async function handleBackup() {
+    if (loading || cloudBusy) return;
+
+    if (!user) {
+      Alert.alert('Google account required', 'Please sign in with Google first.');
+      return;
+    }
+
+    setCloudBusy('backup');
+
+    try {
+      const result = await backupDreams();
+
+      setLastBackup(result.timestamp);
+
+      await Storage.setItem(
+        `dreamscape-backup-${user.id}`,
+        result.timestamp
+      ).catch(() => {});
+
+      await useDreamStore.getState().loadDreams();
+
+      Alert.alert(
+        'Backup successful',
+        `${result.count} active dreams saved to Google Sheets.`
+      );
+    } catch (error) {
+      Alert.alert(
+        'Backup failed',
+        error instanceof Error
+          ? error.message
+          : 'Please check your internet connection.'
+      );
+    } finally {
+      setCloudBusy(null);
+    }
+  }
+
+  function confirmBackup() {
+    if (!user) {
+      Alert.alert('Google account required', 'Please sign in with Google first.');
+      return;
+    }
+
+    Alert.alert(
+      'Back up dreams?',
+      `Your local dream journal will be backed up to ${user.email}. Only continue if this is your intended backup account.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Back up', onPress: () => void handleBackup() },
+      ]
+    );
+  }
+
+  async function handleRestore() {
+    if (loading || cloudBusy) return;
+
+    if (!user) {
+      Alert.alert('Google account required', 'Please sign in with Google first.');
+      return;
+    }
+
+    setCloudBusy('restore');
+
+    try {
+      const result = await restoreDreams();
+
+      await useDreamStore.getState().loadDreams();
+
+      Alert.alert(
+        'Restore complete',
+        `${result.count} active cloud records processed. Your journal has been merged.`
+      );
+    } catch (error) {
+      Alert.alert(
+        'Restore failed',
+        error instanceof Error
+          ? error.message
+          : 'Please check your internet connection.'
+      );
+    } finally {
+      setCloudBusy(null);
+    }
+  }
+
+  function confirmRestore() {
+    if (!user) {
+      Alert.alert('Google account required', 'Please sign in with Google first.');
+      return;
+    }
+
+    Alert.alert(
+      'Restore dreams?',
+      `Restore from ${user.email}? Cloud records will be merged with your local journal. Newer records take priority.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Restore', onPress: () => void handleRestore() },
+      ]
+    );
+  }
 
   async function handleSignIn() {
     setLoading(true);
@@ -118,7 +242,7 @@ export default function ProfileScreen() {
           </View>
 
           <TouchableOpacity
-            disabled={loading}
+            disabled={loading || cloudBusy !== null}
             style={user ? styles.signOutButton : styles.googleButton}
             onPress={user ? handleSignOut : handleSignIn}
           >
@@ -165,27 +289,72 @@ export default function ProfileScreen() {
             </View>
           ))}
         </View>
-<Text style={styles.sectionTitle}>CLOUD STORAGE</Text>
+        <Text style={styles.sectionTitle}>CLOUD STORAGE</Text>
 
         <View style={styles.card}>
-          <View style={styles.menuRow}>
+          <TouchableOpacity
+            style={styles.menuRow}
+            disabled={loading || cloudBusy !== null}
+            onPress={confirmBackup}
+          >
             <CloudUpload size={24} color={colors.primary} />
+
             <View style={styles.accountDetails}>
               <Text style={styles.menuTitle}>Back up dreams</Text>
-              <Text style={styles.muted}>Coming soon</Text>
+              <Text style={styles.muted}>
+                {cloudBusy === 'backup'
+                  ? 'Backing up your journal...'
+                  : 'Save your journal to Google Sheets'}
+              </Text>
             </View>
-            <ChevronRight size={20} color={colors.muted} />
-          </View>
+
+            {cloudBusy === 'backup' ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <ChevronRight size={20} color={colors.muted} />
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.divider} />
+
+          <TouchableOpacity
+            style={styles.menuRow}
+            disabled={loading || cloudBusy !== null}
+            onPress={confirmRestore}
+          >
+            <CloudDownload size={24} color={colors.primary} />
+
+            <View style={styles.accountDetails}>
+              <Text style={styles.menuTitle}>Restore dreams</Text>
+              <Text style={styles.muted}>
+                {cloudBusy === 'restore'
+                  ? 'Restoring your journal...'
+                  : 'Recover dreams from Google Sheets'}
+              </Text>
+            </View>
+
+            {cloudBusy === 'restore' ? (
+              <ActivityIndicator color={colors.primary} />
+            ) : (
+              <ChevronRight size={20} color={colors.muted} />
+            )}
+          </TouchableOpacity>
 
           <View style={styles.divider} />
 
           <View style={styles.menuRow}>
-            <CloudDownload size={24} color={colors.primary} />
+            <ShieldCheck size={24} color={colors.success} />
+
             <View style={styles.accountDetails}>
-              <Text style={styles.menuTitle}>Restore dreams</Text>
-              <Text style={styles.muted}>Coming soon</Text>
+              <Text style={styles.privacyTitle}>
+                Google Drive backup
+              </Text>
+              <Text style={styles.muted}>
+                {lastBackup
+                  ? `Last backup: ${new Date(lastBackup).toLocaleString()}`
+                  : 'Last backup: Not yet backed up'}
+              </Text>
             </View>
-            <ChevronRight size={20} color={colors.muted} />
           </View>
         </View>
 
@@ -324,4 +493,5 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: 12,
   },
 });
+
 
