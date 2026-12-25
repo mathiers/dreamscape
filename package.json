@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.2.0",
+    "@noble/hashes": "^2.5.1",
     "@react-native-google-signin/google-signin": "^17.0.0",
     "date-fns": "^4.4.0",
     "expo": "~58.1.4",
@@ -22,8 +23,10 @@
     "expo-linking": "~58.0.17",
     "expo-local-authentication": "~58.0.3",
     "expo-navigation-bar": "~58.0.4",
+    "expo-network": "~58.0.6",
     "expo-notifications": "~58.1.12",
     "expo-router": "~58.1.1",
+    "expo-screen-capture": "~58.0.6",
     "expo-secure-store": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.19",
