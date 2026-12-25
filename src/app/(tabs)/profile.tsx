@@ -1,4 +1,9 @@
-﻿import Storage from 'expo-sqlite/kv-store';
+﻿import { Switch } from 'react-native';
+import { useAutoSyncStore } from '../../services/autoSync';
+import { bindBackupAccount } from '../../services/backupAccount';
+import { useSecurityStore } from '../../security/securityStore';
+import { router } from 'expo-router';
+import Storage from 'expo-sqlite/kv-store';
 import { backupDreams, restoreDreams } from '../../services/googleBackup';
 import { useDreamStore } from '../../store/dreamStore';
 
@@ -40,6 +45,28 @@ type GoogleUser = {
 export default function ProfileScreen() {
   const { colors, mode, setMode } = useTheme();
   const styles = createStyles(colors);
+
+  const lockEnabled = useSecurityStore(s => s.enabled);
+  const setLockEnabled = useSecurityStore(s => s.setEnabled);
+  const lockNow = useSecurityStore(s => s.lock);
+
+  async function toggleAppLock() {
+    try {
+      const success = await setLockEnabled(!lockEnabled);
+
+      if (!success) {
+        Alert.alert(
+          'Authentication required',
+          'Configure device security and authenticate to change this setting.'
+        );
+      }
+    } catch {
+      Alert.alert(
+        'Security settings unavailable',
+        'Please try again.'
+      );
+    }
+  }
   const [user, setUser] = useState<GoogleUser | null>(null);
   const [loading, setLoading] = useState(false);
   const [cloudBusy, setCloudBusy] = useState<'backup' | 'restore' | null>(null);
@@ -78,6 +105,75 @@ export default function ProfileScreen() {
     };
   }, []);
 
+  const sync = useAutoSyncStore();
+  const [syncSaving, setSyncSaving] = useState(false);
+
+  useEffect(() => {
+    const last = sync.lastSuccess;
+
+    if (last && user && last.accountId === user.id) {
+      setLastBackup(last.timestamp);
+    }
+  }, [sync.lastSuccess, user?.id]);
+
+  async function changeAutoSync(enabled: boolean) {
+    setSyncSaving(true);
+
+    try {
+      if (enabled) {
+        if (!user) {
+          Alert.alert('Sign in first', 'Connect your Google account.');
+          return;
+        }
+
+        await bindBackupAccount(user.id);
+      }
+
+      await sync.updatePreferences({ enabled });
+
+    } catch (error) {
+      Alert.alert(
+        'Sync settings',
+        error instanceof Error ? error.message : 'Please try again.'
+      );
+    } finally {
+      setSyncSaving(false);
+    }
+  }
+
+  function toggleAutoSync(enabled: boolean) {
+    if (!enabled) {
+      void changeAutoSync(false);
+      return;
+    }
+
+    if (!user) {
+      Alert.alert('Sign in first', 'Connect your Google account.');
+      return;
+    }
+
+    Alert.alert(
+      'Enable automatic backup?',
+      `Link this journal to ${user.email} for automatic Google Sheets backup. Confirm that this is your intended private backup account.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Enable', onPress: () => void changeAutoSync(true) },
+      ]
+    );
+  }
+
+  async function changeWifiOnly(wifiOnly: boolean) {
+    setSyncSaving(true);
+
+    try {
+      await sync.updatePreferences({ wifiOnly });
+    } catch {
+      Alert.alert('Unable to save preferences', 'Please try again.');
+    } finally {
+      setSyncSaving(false);
+    }
+  }
+
   async function handleBackup() {
     if (loading || cloudBusy) return;
 
@@ -89,6 +185,7 @@ export default function ProfileScreen() {
     setCloudBusy('backup');
 
     try {
+      await bindBackupAccount(user.id);
       const result = await backupDreams();
 
       setLastBackup(result.timestamp);
@@ -143,6 +240,7 @@ export default function ProfileScreen() {
     setCloudBusy('restore');
 
     try {
+      await bindBackupAccount(user.id);
       const result = await restoreDreams();
 
       await useDreamStore.getState().loadDreams();
@@ -289,6 +387,151 @@ export default function ProfileScreen() {
             </View>
           ))}
         </View>
+                <Text style={styles.sectionTitle}>
+          SECURITY &amp; PRIVACY
+        </Text>
+
+        <View style={styles.card}>
+          <TouchableOpacity
+            style={styles.menuRow}
+            onPress={toggleAppLock}
+          >
+            <ShieldCheck
+              size={24}
+              color={colors.primary}
+            />
+
+            <View style={styles.accountDetails}>
+              <Text style={styles.menuTitle}>
+                App lock
+              </Text>
+              <Text style={styles.muted}>
+                Fingerprint or device credential
+              </Text>
+            </View>
+
+            <Text style={{
+              color: lockEnabled
+                ? colors.success
+                : colors.muted,
+              fontWeight: '600',
+            }}>
+              {lockEnabled ? 'On' : 'Off'}
+            </Text>
+          </TouchableOpacity>
+
+                    {lockEnabled && (
+            <>
+              <View style={styles.divider} />
+
+              <TouchableOpacity
+                style={styles.menuRow}
+                onPress={() => router.push('/security-pin')}
+              >
+                <View style={styles.accountDetails}>
+                  <Text style={styles.menuTitle}>
+                    Set or change PIN
+                  </Text>
+                  <Text style={styles.muted}>
+                    Your private six-digit Dreamscape PIN
+                  </Text>
+                </View>
+
+                <ChevronRight
+                  size={20}
+                  color={colors.muted}
+                />
+              </TouchableOpacity>
+            </>
+          )}
+{lockEnabled && (
+            <>
+              <View style={styles.divider} />
+
+              <TouchableOpacity
+                style={styles.menuRow}
+                onPress={lockNow}
+              >
+                <View style={styles.accountDetails}>
+                  <Text style={styles.menuTitle}>
+                    Lock now
+                  </Text>
+                  <Text style={styles.muted}>
+                    Immediately protect your journal
+                  </Text>
+                </View>
+
+                <ChevronRight
+                  size={20}
+                  color={colors.muted}
+                />
+              </TouchableOpacity>
+            </>
+          )}
+
+          <View style={styles.divider} />
+
+          <Text style={styles.muted}>
+            Screen capture protection is enabled.
+          </Text>
+        </View>
+
+                <Text style={styles.sectionTitle}>
+          AUTOMATIC SYNC
+        </Text>
+
+        <View style={styles.card}>
+          <View style={styles.menuRow}>
+            <View style={styles.accountDetails}>
+              <Text style={styles.menuTitle}>
+                Automatic backup
+              </Text>
+              <Text style={styles.muted}>
+                Keep your dreams backed up automatically
+              </Text>
+            </View>
+
+            <Switch
+              value={sync.enabled}
+              disabled={!sync.ready || syncSaving || loading || !!cloudBusy}
+              onValueChange={toggleAutoSync}
+              trackColor={{
+                false: colors.border,
+                true: colors.primary,
+              }}
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.menuRow}>
+            <View style={styles.accountDetails}>
+              <Text style={styles.menuTitle}>
+                Wi-Fi only
+              </Text>
+              <Text style={styles.muted}>
+                Avoid using mobile data
+              </Text>
+            </View>
+
+            <Switch
+              value={sync.wifiOnly}
+              disabled={!sync.enabled || syncSaving}
+              onValueChange={value => void changeWifiOnly(value)}
+              trackColor={{
+                false: colors.border,
+                true: colors.primary,
+              }}
+            />
+          </View>
+
+          <View style={styles.divider} />
+
+          <Text style={styles.muted}>
+            {sync.status}
+          </Text>
+        </View>
+
         <Text style={styles.sectionTitle}>CLOUD STORAGE</Text>
 
         <View style={styles.card}>
@@ -372,7 +615,32 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <Text style={styles.footer}>DREAMSCAPE</Text>
+                <Text style={styles.footer}>DREAMSCAPE</Text>
+
+        <Text style={{
+          color: colors.muted,
+          fontSize: 11,
+          textAlign: 'center',
+          marginTop: 10,
+        }}>
+          Developed by Mathias Moyo
+        </Text>
+
+        <TouchableOpacity
+          onPress={() => router.push('/contact')}
+          style={{
+            alignSelf: 'center',
+            padding: 12,
+          }}
+        >
+          <Text style={{
+            color: colors.primary,
+            fontSize: 11,
+            textAlign: 'center',
+          }}>
+            Email developer
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
@@ -493,5 +761,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: 12,
   },
 });
+
+
+
+
 
 

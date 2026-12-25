@@ -1,4 +1,4 @@
-﻿import { getGoogleAccessToken } from './googleAuth';
+﻿import { getAuthorizedBackupSession } from './backupAccount';
 import { getDatabase } from '../database/database';
 import type { Dream } from '../types/dream';
 
@@ -336,7 +336,7 @@ async function exclusive<T>(action: () => Promise<T>) {
 
 export async function backupDreams() {
   return exclusive(async () => {
-    const token = await getGoogleAccessToken();
+    const { token } = await getAuthorizedBackupSession();
 
     const spreadsheetId =
       await findSpreadsheet(token) ??
@@ -359,7 +359,7 @@ export async function backupDreams() {
 
 export async function restoreDreams() {
   return exclusive(async () => {
-    const token = await getGoogleAccessToken();
+    const { token } = await getAuthorizedBackupSession();
     const spreadsheetId = await findSpreadsheet(token);
 
     if (!spreadsheetId) {
@@ -377,4 +377,5 @@ export async function restoreDreams() {
     };
   });
 }
+
 
