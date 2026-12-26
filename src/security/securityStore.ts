@@ -2,8 +2,8 @@
 import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Crypto from 'expo-crypto';
-import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
-import { sha256 } from '@noble/hashes/sha2.js';
+import { pbkdf2, Buffer } from 'react-native-quick-crypto';
+
 import { AppState } from 'react-native';
 
 const LOCK_KEY = 'dreamscape-app-lock';
@@ -42,25 +42,24 @@ function toHex(value: Uint8Array) {
     .join('');
 }
 
-function fromHex(value: string) {
-  return Uint8Array.from(
-    value.match(/.{2}/g) ?? [],
-    n => parseInt(n, 16)
-  );
-}
+async function hashPin(pin: string, salt: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    pbkdf2(
+      Buffer.from(pin, 'utf8'),
+      Buffer.from(salt, 'hex'),
+      600000,
+      32,
+      'sha256',
+      (error, derivedKey) => {
+        if (error || !derivedKey) {
+          reject(error ?? new Error('PIN verification failed.'));
+          return;
+        }
 
-async function hashPin(pin: string, salt: string) {
-  const password = Uint8Array.from(
-    pin,
-    digit => digit.charCodeAt(0)
-  );
-
-  return toHex(await pbkdf2Async(
-    sha256,
-    password,
-    fromHex(salt),
-    { c: 600000, dkLen: 32 }
-  ));
+        resolve(derivedKey.toString('hex'));
+      }
+    );
+  });
 }
 
 function matches(a: string, b: string) {
@@ -286,3 +285,4 @@ export const useSecurityStore = create<SecurityState>(
     },
   })
 );
+

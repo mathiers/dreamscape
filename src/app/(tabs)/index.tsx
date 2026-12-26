@@ -1,3 +1,6 @@
+﻿import { useGoogleBackupStatus } from '../../services/useGoogleBackupStatus';
+import { Cloud as ConnectedCloud } from 'lucide-react-native';
+
 import { useState, useEffect } from 'react';
 import { useDreamStore } from '../../store/dreamStore';
 import {
@@ -21,6 +24,7 @@ import type { ThemeColors } from '../../theme/colors';
 const moods = ['Calm', 'Happy', 'Sad', 'Anxious', 'Excited'];
 
 export default function HomeScreen() {
+  const backup = useGoogleBackupStatus();
   const { colors: C } = useTheme();
   const s = createStyles(C);
   const router = useRouter();
@@ -269,10 +273,14 @@ export default function HomeScreen() {
             <Text style={s.dreamTitle}>
               Google Sheets Backup
             </Text>
-            <Text style={s.muted}>Not connected yet</Text>
+            <Text style={s.muted}>{backup.text}</Text>
           </View>
 
-          <CloudOff color={C.muted} size={21} />
+          {backup.connected ? (
+            <ConnectedCloud color={C.success} size={24} />
+          ) : (
+            <CloudOff color={C.muted} size={21} />
+          )}
         </Pressable>
 
         <Text style={s.footer}>
@@ -403,6 +411,7 @@ const createStyles = (C: ThemeColors) => StyleSheet.create({
     textAlign: 'center', marginTop: 5
   }
 });
+
 
 
 

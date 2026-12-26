@@ -1,18 +1,46 @@
-﻿import * as Crypto from 'expo-crypto';
+﻿import { getRegisteredAccountId } from '../services/registration';
+import * as Crypto from 'expo-crypto';
 import { getDatabase } from './database';
 import type { Dream, DreamInput } from '../types/dream';
 
+export const GUEST_DREAM_LIMIT = 2;
+
+export async function getDreamAllowance() {
+  const db = await getDatabase();
+  const accountId = await getRegisteredAccountId();
+
+  const row = await db.getFirstAsync<{ total: number }>(
+    'SELECT COUNT(*) AS total FROM dreams'
+  );
+
+  const total = row?.total ?? 0;
+  const registered = !!accountId;
+
+  return {
+    registered,
+    total,
+    remaining: registered
+      ? null
+      : Math.max(0, GUEST_DREAM_LIMIT - total),
+  };
+}
+
 export async function createDream(input: DreamInput) {
   const db = await getDatabase();
+  const registered = !!(await getRegisteredAccountId());
   const id = Crypto.randomUUID();
   const now = new Date().toISOString();
 
-  await db.runAsync(
+  const result = await db.runAsync(
     `INSERT INTO dreams (
       id, title, content, dreamDate, category,
       mood, vividness, tags, reflection,
       createdAt, updatedAt, syncStatus
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    WHERE ? = 1 OR (
+      SELECT COUNT(*) FROM dreams
+    ) < ?`,
     [
       id,
       input.title.trim() || 'Untitled Dream',
@@ -25,9 +53,17 @@ export async function createDream(input: DreamInput) {
       input.reflection,
       now,
       now,
-      'pending'
+      'pending',
+      registered ? 1 : 0,
+      GUEST_DREAM_LIMIT,
     ]
   );
+
+  if (result.changes === 0) {
+    throw new Error(
+      'Your two-dream guest trial is complete. Sign in with Google to continue recording.'
+    );
+  }
 
   return id;
 }
@@ -119,3 +155,4 @@ export async function getPendingDreams() {
      WHERE syncStatus = 'pending'`
   );
 }
+

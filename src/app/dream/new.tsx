@@ -1,3 +1,4 @@
+﻿import GuestTrialGate from '../../components/GuestTrialGate';
 import { useState } from 'react';
 import { useDreamStore } from '../../store/dreamStore';
 import {
@@ -16,6 +17,18 @@ const categories = [
 ];
 
 export default function NewDreamScreen() {
+  return (
+    <GuestTrialGate>
+      {remaining => <NewDreamForm remaining={remaining} />}
+    </GuestTrialGate>
+  );
+}
+
+function NewDreamForm({
+  remaining,
+}: {
+  remaining: number | null;
+}) {
   const { colors: C } = useTheme();
   const s = createStyles(C);
   const router = useRouter();
@@ -105,6 +118,12 @@ export default function NewDreamScreen() {
             month: 'long', year: 'numeric'
           })}
         </Text>
+
+        {remaining !== null && (
+          <Text style={s.notice}>
+            Sign in with Google to unlock unlimited journaling and optional cloud backup. {remaining} guest entries remaining.
+          </Text>
+        )}
 
         <Text style={s.label}>Dream title</Text>
         <TextInput
@@ -258,4 +277,6 @@ const createStyles = (C: ThemeColors) => StyleSheet.create({
   },
   notice: { color: C.muted, fontSize: 12, textAlign: 'center' }
 });
+
+
 

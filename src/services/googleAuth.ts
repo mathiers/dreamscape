@@ -1,11 +1,51 @@
-﻿import {
-  GoogleSignin,
-
-} from '@react-native-google-signin/google-signin';
+﻿import { registerAccount, clearRegistration } from './registration';
+import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { create } from 'zustand';
 
 const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 
+type GoogleUser = NonNullable<
+  ReturnType<typeof GoogleSignin.getCurrentUser>
+>['user'];
+
+export const useGoogleAccountStore = create<{
+  user: GoogleUser | null;
+  status: 'checking' | 'connected' | 'disconnected' | 'unavailable';
+}>(() => ({
+  user: null,
+  status: 'checking',
+}));
+
+let configured = false;
+let queue: Promise<void> = Promise.resolve();
+
+function serialize<T>(action: () => Promise<T>): Promise<T> {
+  const result = queue.then(action);
+
+  queue = result.then(
+    () => undefined,
+    () => undefined
+  );
+
+  return result;
+}
+
+async function setAccount(user: GoogleUser | null) {
+  if (user) {
+    await registerAccount(user.id);
+  } else {
+    await clearRegistration();
+  }
+
+  useGoogleAccountStore.setState({
+    user,
+    status: user ? 'connected' : 'disconnected',
+  });
+}
+
 export function configureGoogleAuth() {
+  if (configured) return;
+
   if (!webClientId) {
     throw new Error('Google Web client ID is missing.');
   }
@@ -17,42 +57,78 @@ export function configureGoogleAuth() {
     ],
     offlineAccess: false,
   });
+
+  configured = true;
 }
 
-export async function signInWithGoogle() {
-  configureGoogleAuth();
+export function signInWithGoogle() {
+  return serialize(async () => {
+    configureGoogleAuth();
 
-  await GoogleSignin.hasPlayServices({
-    showPlayServicesUpdateDialog: true,
+    await GoogleSignin.hasPlayServices({
+      showPlayServicesUpdateDialog: true,
+    });
+
+    const response = await GoogleSignin.signIn();
+
+    if (response.type === 'success') {
+      await setAccount(response.data.user);
+      return response.data.user;
+    }
+
+    return null;
   });
-
-  const response = await GoogleSignin.signIn();
-
-  if (response.type === 'success') {
-    return response.data.user;
-  }
-
-  return null;
 }
 
-export async function restoreGoogleSession() {
-  configureGoogleAuth();
+export function restoreGoogleSession() {
+  return serialize(async () => {
+    try {
+      configureGoogleAuth();
 
-  const response = await GoogleSignin.signInSilently();
+      const cached = GoogleSignin.getCurrentUser()?.user;
 
-  if (response.type === 'success') {
-    return response.data.user;
-  }
+      if (cached) {
+        await setAccount(cached);
+        return cached;
+      }
 
-  return null;
+      if (!GoogleSignin.hasPreviousSignIn()) {
+        await setAccount(null);
+        return null;
+      }
+
+      const response = await GoogleSignin.signInSilently();
+
+      if (response.type === 'success') {
+        await setAccount(response.data.user);
+        return response.data.user;
+      }
+
+      await setAccount(null);
+      return null;
+
+    } catch (error) {
+      useGoogleAccountStore.setState({
+        status: 'unavailable',
+      });
+
+      throw error;
+    }
+  });
 }
 
-export async function signOutFromGoogle() {
-  await GoogleSignin.signOut();
+export function signOutFromGoogle() {
+  return serialize(async () => {
+    await GoogleSignin.signOut();
+    await setAccount(null);
+  });
 }
 
-export async function getGoogleAccessToken() {
-  const tokens = await GoogleSignin.getTokens();
-  return tokens.accessToken;
+export function getGoogleAccessToken() {
+  return serialize(async () => {
+    configureGoogleAuth();
+    const tokens = await GoogleSignin.getTokens();
+    return tokens.accessToken;
+  });
 }
 
